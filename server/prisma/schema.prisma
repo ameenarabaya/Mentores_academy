@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPER_ADMIN
+  COACH
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum Track {
+  TRADING
+  AI
+  CYBERSECURITY
+}
+
+model User {
+  id            String     @id @default(uuid())
+  fullName      String     @map("full_name")
+  email         String     @unique
+  passwordHash  String     @map("password_hash")
+  role          Role
+  status        UserStatus @default(ACTIVE)
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+  
+  students      Student[]
+  auditLogs     AuditLog[]
+  
+  @@map("users")
+}
+
+model Student {
+  id                String    @id @default(uuid())
+  fullName          String    @map("full_name")
+  phone             String    @unique
+  email             String?   @unique
+  residence         String
+  track             Track
+  registrationDate  DateTime  @default(now()) @map("registration_date")
+  paymentCompleted  Boolean   @default(false) @map("payment_completed")
+  coachId           String    @map("coach_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+  deletedBy         String?   @map("deleted_by")
+  
+  coach             User      @relation(fields: [coachId], references: [id])
+  accounts          StudentAccount?
+  
+  @@map("students")
+}
+
+model StudentAccount {
+  id                        String   @id @default(uuid())
+  studentId                 String   @unique @map("student_id")
+  academyUsername            String?  @map("academy_username")
+  academyPasswordEncrypted  String?  @map("academy_password_encrypted")
+  hubUsername                String?  @map("hub_username")
+  hubPasswordEncrypted      String?  @map("hub_password_encrypted")
+  brokerUsername             String?  @map("broker_username")
+  brokerPasswordEncrypted   String?  @map("broker_password_encrypted")
+  createdAt                 DateTime @default(now()) @map("created_at")
+  updatedAt                 DateTime @updatedAt @map("updated_at")
+  
+  student                   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  @@map("student_accounts")
+}
+
+model SystemSetting {
+  id             String   @id @default(uuid())
+  academyUrl     String   @default("") @map("academy_url")
+  mentorsHubUrl  String   @default("") @map("mentors_hub_url")
+  brokerUrl      String   @default("") @map("broker_url")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  
+  @@map("system_settings")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String?  @map("entity_id")
+  oldData     Json?    @map("old_data")
+  newData     Json?    @map("new_data")
+  ipAddress   String?  @map("ip_address")
+  createdAt   DateTime @default(now()) @map("created_at")
+  
+  user        User     @relation(fields: [userId], references: [id])
+  
+  @@map("audit_logs")
+}
